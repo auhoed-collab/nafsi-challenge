@@ -1,0 +1,1984 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>تحدّي نافسي | المعلمة عهود الشراري</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 12% 18%, rgba(217, 70, 239, 0.12) 0%, transparent 32%),
+        radial-gradient(circle at 88% 12%, rgba(20, 184, 166, 0.14) 0%, transparent 30%),
+        linear-gradient(135deg, #fdf4ff 0%, #f3e8ff 45%, #ecfeff 100%);
+      color: #1e1b4b;
+      min-height: 100vh;
+      margin: 0;
+    }
+    .num-ltr {
+      direction: ltr;
+      unicode-bidi: isolate;
+      display: inline-block;
+      font-weight: 800;
+    }
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      line-height: 1.05;
+      margin: 0 4px;
+      font-weight: 800;
+    }
+    .frac-top {
+      border-bottom: 2px solid currentColor;
+      padding: 0 5px 2px;
+    }
+    .frac-bot {
+      padding: 2px 5px 0;
+    }
+    @keyframes pulseUrgent {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.45); }
+      50% { transform: scale(1.04); box-shadow: 0 0 0 12px rgba(225, 29, 72, 0); }
+    }
+    .urgent-timer {
+      animation: pulseUrgent 0.85s infinite;
+    }
+    @keyframes correctBounce {
+      0% { transform: scale(1); }
+      35% { transform: scale(1.04); }
+      65% { transform: scale(0.99); }
+      100% { transform: scale(1.02); }
+    }
+    .correct-reveal-anim {
+      animation: correctBounce 0.65s ease-out forwards;
+      box-shadow: 0 0 0 4px #fbbf24, 0 14px 30px -8px rgba(16, 185, 129, 0.45);
+    }
+    .btn-tap {
+      transition: transform 0.12s ease, box-shadow 0.15s ease;
+    }
+    .btn-tap:active {
+      transform: scale(0.97);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-fuchsia-200 selection:text-purple-950">
+  <!-- Top School, Teacher & Principal Banner -->
+  <header class="bg-gradient-to-l from-purple-800 via-fuchsia-700 to-teal-600 text-white shadow-lg border-b-4 border-amber-400">
+    <div class="max-w-6xl mx-auto px-3 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-amber-400 text-purple-950 flex flex-col items-center justify-center font-black text-base leading-none shadow-md shrink-0 border-2 border-white/60">
+          <span>× ÷</span>
+          <span class="text-xs">+ ٪</span>
+        </div>
+        <div>
+          <div id="headerIdentityLine" class="text-xs sm:text-sm font-bold text-amber-200 tracking-wide flex flex-wrap items-center gap-1.5">
+            <!-- Populated dynamically -->
+          </div>
+          <h1 class="text-xl sm:text-2xl font-black leading-tight flex items-center gap-2">
+            <span>تحدّي نافسي</span>
+            <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-white/20 text-amber-100 border border-white/25">رياضيات سادس</span>
+          </h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="editSchoolBtn" type="button"
+          class="btn-tap px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs sm:text-sm font-bold">
+          ✏️ بيانات المدرسة
+        </button>
+        <button id="soundToggleBtn" type="button"
+          class="btn-tap px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs sm:text-sm font-bold flex items-center gap-1.5">
+          <span id="soundIcon">🔇</span>
+          <span id="soundLabel">الصوت: مغلق</span>
+        </button>
+        <button id="homeBtn" type="button"
+          class="hidden btn-tap px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-purple-950 text-xs sm:text-sm font-extrabold shadow">
+          الرئيسية
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main id="appRoot" class="max-w-6xl mx-auto px-3 sm:px-5 py-5 pb-14"></main>
+
+  <!-- Toast Notification -->
+  <div id="toastBox" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden">
+    <div id="toastMsg" class="px-5 py-3 rounded-2xl bg-purple-950 text-white font-bold text-sm shadow-2xl border-2 border-amber-400"></div>
+  </div>
+
+  <!-- School / Teacher / Principal Modal -->
+  <div id="schoolModal" class="fixed inset-0 z-50 hidden bg-purple-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border-2 border-purple-200">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-xl font-black text-purple-900">تعديل بيانات المدرسة والقيادة</h3>
+        <button id="closeSchoolModalBtn" type="button" class="w-9 h-9 rounded-full bg-purple-100 hover:bg-purple-200 text-purple-900 font-black">✕</button>
+      </div>
+      <div class="space-y-3.5">
+        <div>
+          <label class="block text-sm font-bold text-purple-900 mb-1">اسم المعلمة</label>
+          <input id="inputTeacherName" type="text" class="w-full rounded-xl border-2 border-purple-200 focus:border-teal-500 outline-none p-2.5 font-bold" />
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-purple-900 mb-1">اسم المدرسة</label>
+          <input id="inputSchoolName" type="text" class="w-full rounded-xl border-2 border-purple-200 focus:border-teal-500 outline-none p-2.5 font-bold" />
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-purple-900 mb-1">اسم مديرة المدرسة</label>
+          <input id="inputPrincipalName" type="text" placeholder="أدخلي اسم المديرة ليظهر في الترويسة" class="w-full rounded-xl border-2 border-purple-200 focus:border-teal-500 outline-none p-2.5 font-bold" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="cancelSchoolBtn" type="button" class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 font-bold text-gray-700">إلغاء</button>
+          <button id="saveSchoolBtn" type="button" class="px-5 py-2 rounded-xl bg-gradient-to-l from-purple-700 to-teal-600 text-white font-extrabold shadow">حفظ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Rename Part Modal -->
+  <div id="partModal" class="fixed inset-0 z-50 hidden bg-purple-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border-2 border-purple-200">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="partModalTitle" class="text-xl font-black text-purple-900">إضافة جزء / فصل جديد</h3>
+        <button id="closePartModalBtn" type="button" class="w-9 h-9 rounded-full bg-purple-100 hover:bg-purple-200 text-purple-900 font-black">✕</button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-bold text-purple-900 mb-1">عنوان الجزء أو الفصل الدراسي</label>
+          <input id="inputPartTitle" type="text" placeholder="مثال: القواسم والمضاعفات" class="w-full rounded-xl border-2 border-purple-200 focus:border-teal-500 outline-none p-3 font-bold" />
+        </div>
+        <div class="flex justify-end gap-2">
+          <button id="cancelPartBtn" type="button" class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 font-bold text-gray-700">إلغاء</button>
+          <button id="savePartBtn" type="button" class="px-5 py-2 rounded-xl bg-gradient-to-l from-purple-700 to-teal-600 text-white font-extrabold shadow">حفظ الجزء</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit / Add Question Modal -->
+  <div id="editModal" class="fixed inset-0 z-50 hidden bg-purple-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-2xl border-2 border-purple-200 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-xl font-black text-purple-900"><span id="editModalHeading">تعديل السؤال</span> <span id="editQNum"></span></h3>
+        <button id="closeEditModalBtn" type="button" class="w-9 h-9 rounded-full bg-purple-100 hover:bg-purple-200 text-purple-900 font-black">✕</button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-bold text-purple-900 mb-1">نص السؤال</label>
+          <textarea id="editQText" rows="3" placeholder="اكتبي نص السؤال هنا..." class="w-full rounded-2xl border-2 border-purple-200 focus:border-teal-500 outline-none p-3 text-base font-semibold"></textarea>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-purple-700 mb-1">الخيار أ</label>
+            <input id="editOpt0" type="text" class="w-full rounded-xl border-2 border-purple-200 focus:border-purple-500 outline-none p-2.5 font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-pink-700 mb-1">الخيار ب</label>
+            <input id="editOpt1" type="text" class="w-full rounded-xl border-2 border-pink-200 focus:border-pink-500 outline-none p-2.5 font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-teal-700 mb-1">الخيار ج</label>
+            <input id="editOpt2" type="text" class="w-full rounded-xl border-2 border-teal-200 focus:border-teal-500 outline-none p-2.5 font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-amber-700 mb-1">الخيار د</label>
+            <input id="editOpt3" type="text" class="w-full rounded-xl border-2 border-amber-200 focus:border-amber-500 outline-none p-2.5 font-bold" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-purple-900 mb-1">الإجابة الصحيحة</label>
+          <select id="editCorrect" class="w-full rounded-xl border-2 border-purple-200 p-2.5 font-bold bg-purple-50">
+            <option value="0">أ</option>
+            <option value="1">ب</option>
+            <option value="2">ج</option>
+            <option value="3">د</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="cancelEditBtn" type="button" class="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 font-bold text-gray-700">إلغاء</button>
+          <button id="saveEditBtn" type="button" class="px-5 py-2.5 rounded-xl bg-gradient-to-l from-purple-700 to-teal-600 text-white font-extrabold shadow">حفظ السؤال</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. UTILITIES: ARABIC DIGITS, RTL MATH FORMATTING, SOUND
+    // =========================================================
+    const AR_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+    function toAr(val) {
+      return String(val).replace(/[0-9]/g, d => AR_DIGITS[Number(d)]);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderMathHtml(text) {
+      if (!text) return '';
+      if (text === '__FRAC_4_10__') {
+        return '<span class="frac num-ltr" dir="ltr"><span class="frac-top">٤</span><span class="frac-bot">١٠</span></span>';
+      }
+      let safe = escapeHtml(text);
+      safe = safe.replace(
+        /(\(\s*[٠-٩0-9,.\s×+\-–=]+\)\s*\+\s*\(\s*[٠-٩0-9,.\s×+\-–=]+\)|[٠-٩0-9]+,[٠-٩0-9]+(\s*[×+\-–=]\s*[٠-٩0-9]+(,[٠-٩0-9]+)?)+|[٠-٩0-9]+,[٠-٩0-9]+)/g,
+        '<span class="num-ltr" dir="ltr">$1</span>'
+      );
+      return safe;
+    }
+
+    const LETTERS = ['أ', 'ب', 'ج', 'د'];
+    const OPT_STYLES = [
+      { bg: 'bg-purple-50 hover:bg-purple-100 border-purple-300', badge: 'bg-purple-700 text-white', ring: 'ring-purple-500' },
+      { bg: 'bg-pink-50 hover:bg-pink-100 border-pink-300', badge: 'bg-pink-600 text-white', ring: 'ring-pink-500' },
+      { bg: 'bg-teal-50 hover:bg-teal-100 border-teal-300', badge: 'bg-teal-600 text-white', ring: 'ring-teal-500' },
+      { bg: 'bg-amber-50 hover:bg-amber-100 border-amber-300', badge: 'bg-amber-500 text-purple-950', ring: 'ring-amber-500' }
+    ];
+
+    let soundEnabled = false;
+    let audioCtx = null;
+    function playTone(freq, dur = 0.12, type = 'sine', vol = 0.08) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    function playCelebration() {
+      if (soundEnabled) {
+        setTimeout(() => playTone(523.25, 0.14, 'triangle', 0.1), 0);
+        setTimeout(() => playTone(659.25, 0.14, 'triangle', 0.1), 110);
+        setTimeout(() => playTone(783.99, 0.25, 'triangle', 0.12), 220);
+      }
+      if (typeof confetti === 'function') {
+        try { confetti({ particleCount: 70, spread: 65, origin: { y: 0.65 } }); } catch (e) {}
+      }
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      const txt = document.getElementById('toastMsg');
+      txt.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => box.classList.add('hidden'), 3000);
+    }
+
+    // =========================================================
+    // 2. INITIAL 20-QUESTION BANK (PART 1: الكسور العشرية)
+    // =========================================================
+    const INITIAL_QUESTIONS = [
+      { id: 1, text: 'تريد هند تكوين عدد من الأرقام التالية ٢ وَ ٣ وَ ٤ وَ ٥ بحيث يصبح ناتج تقريبه إلى أقرب عدد صحيح يساوي ٣٤، فما هو هذا العدد ؟', options: ['٣٢,٤٥', '٣٢,٥٤', '٣٤,٢٥', '٣٤,٥٢'], correctIndex: 2, special: null },
+      { id: 2, text: 'ما هو أقرب الكسور التالية إلى النصف ؟', options: ['٠,١٢٥', '٠,٢٨٥٧', '__FRAC_4_10__', '٠,٧٧٧٨'], correctIndex: 2, special: null },
+      { id: 3, text: 'يوضح الجدول أدناه عدد المصابات بسرطان الثدي في بعض مناطق المملكة، فأي من العبارات التالية صحيحة؟', options: ['يزيد عدد المصابات في منطقة القصيم عن مكة بعشرة', 'مجموع أعداد المصابات في المدن الأربعة يساوي ٧٤ تقريبًا', 'المدينة التي يكثر فيها عدد المصابات هي الرياض', 'مجموع أعداد المصابات بسرطان الثدي في مكة والقصيم يقل عن الرياض'], correctIndex: 1, special: 'q3_table' },
+      { id: 4, text: 'إذا كانت تكلفة تعبئة خزان وقود السيارة ٩٧,٦٢ ريالًا ، أعطى السائق منها ١٠٠ ريالًا للعامل، فكم الباقي تقريبًا؟', options: ['٤', '٣', '٢', '١'], correctIndex: 2, special: null },
+      { id: 5, text: 'في الشكل الرباعي أوجد طول الضلع الرابع إذا علمت أن أطواله الأخرى هي ٦ م ، ٤ م ، ٣ م ، ومجموع محيطه يساوي ١٥,٢٥ م .', options: ['٣ م', '٢٥٠ سم', '٢٢٥ سم', '٢ م'], correctIndex: 2, special: null },
+      { id: 6, text: 'مع محمد ٩ ريالات و٧٥ هللة، ومع خالد ٣ ريالات و٢٥ هللة. فأي الإجابات التالية صحيحة', options: ['مجموع ما معهما ١٣ ريالًا', 'الفرق بينهما ٦ ريالات', 'مع خالد نصف ما مع محمد', 'مجموع ما معهما ١٢ ريالًا'], correctIndex: 0, special: null },
+      { id: 7, text: 'قطعة قماش طولها ٣١,٥ قُص منها قطعة فأصبح طولها ١٩,٢٥ ما مقدار القطعة التي تم قصها ؟', options: ['٢٨,٣٥', '٢٨,٢٥', '١٢,٣٥', '١٢,٢٥'], correctIndex: 3, special: null },
+      { id: 8, text: 'قيمة ٩٩,٩ – ٩,٩٩ تساوي :', options: ['٩٩,٩٩', '٩٠,٠٩', '٨٩,٩٩', '٨٩,٩١'], correctIndex: 3, special: null },
+      { id: 9, text: 'دفع أمجد ٤٣,٥ ريالًا لشراء ٦ تذاكر لحضور المباراة هو وعائلته. ما ثمن التذكرة الواحدة؟', options: ['٧,٢٥ ريالًا', '٦ ريالات', '٥,٧٥ ريالًا', '٤,٣٥ ريالًا'], correctIndex: 0, special: null },
+      { id: 10, text: 'ذكر سعيد أن ضعف ما معه يساوي ١٦,٨ ، كم مع سعيد ؟', options: ['٣٣,٦', '٣٢,٨', '٨,٤', '٤,٨'], correctIndex: 2, special: null },
+      { id: 11, text: 'يقرأ أحمد صفحتين ونصف يوميًا ، فإذا كان يوم الخميس يضاعف قدره اليوم للقراءة ، فكم يصبح مجموع ما يقرأه أحمد من صفحات في أسبوع ؟', options: ['عشرون صفحة', 'سبعة عشر صفحة ونصف', 'خمسة عشر صفحة', 'اثنتي عشر صفحة ونصف'], correctIndex: 0, special: null },
+      { id: 12, text: 'قامت ليلى بحساب حاصل ضرب العددين ١,٢ × ٤,٥ = ٥٤، ولكن لم تحدد موقع الفاصلة في إجابة السؤال. أيًا مما يلي صحيح لإجابة ليلى :', options: ['٥٤٠', '٥٤', '٥,٤', '٠,٥٤'], correctIndex: 2, special: null },
+      { id: 13, text: 'شريط طوله ٦,٥٢ م تم تقسيمه إلى أربعة أقسام ، فكم سيكون طول كل قسم ؟', options: ['١٦٣ م', '١٦,٣ م', '١,٦٣ م', '٠,١٦٣ م'], correctIndex: 2, special: null },
+      { id: 14, text: 'في سباق المارثون لمسافة ٤٢,١٩ كيلو متر يشترك متسابقان ينتصفان المسافة بينهما ، فكم المسافة التي يقطعها كل منهما ؟', options: ['٢١٠,٩٥', '٢١,٩٥', '٢١,١٩', '٢١,٠٩٥'], correctIndex: 3, special: null },
+      { id: 15, text: 'تنفق هند ١٦,٥٠ ريالًا يوم الأحد ، وتنفق نصف هذا المبلغ يوم الإثنين ، وتنفق ضعفه يوم الثلاثاء ، أيًا مما يلي يمثل ترتيب مقدار ما تنفقه هند من الأكبر إلى الأصغر :', options: ['الإثنين ، الأحد ، الثلاثاء', 'الثلاثاء ، الأحد ، الإثنين', 'الأحد ، الثلاثاء ، الإثنين', 'الأحد ، الإثنين ، الثلاثاء'], correctIndex: 1, special: null },
+      { id: 16, text: 'ضرب عدد كلي أصغر من ١٠ في العدد ٠,٨ وجمع ١٤,٤ إلى الناتج فكان الجواب ٢٠ فما هذا العدد ؟', options: ['٨', '٧', '٦', '٥'], correctIndex: 1, special: null },
+      { id: 17, text: 'حددي العدد الذي تختلف قيمته عن بقية الأعداد الثلاثة الأخرى :', options: ['أربعة وثلاثون من مئة', '( ٣ × ٠,١ ) + ( ٤ × ٠,٠١ )', 'ثلاثة وأربعة من مئة', '٠,٣٤'], correctIndex: 2, special: null },
+      { id: 18, text: 'الكسر العشري الأكبر من ٣,٤ هو :', options: ['٣,٠٠٠٦', '٣,٠٠٦', '٣,٠٦', '٣,٦'], correctIndex: 3, special: null },
+      { id: 19, text: 'ما هو الكسر العشري الذي تمثله النقطة ن في الشكل أدناه', options: ['٥,٦', '٦,٢', '٦,٥', '٦,٨'], correctIndex: 1, special: 'number_line' },
+      { id: 20, text: 'النقطة التي تمثل ٥,٩ في الشكل أدناه هي:', options: ['ل', 'م', 'ن', 'هـ'], correctIndex: 0, special: 'number_line' }
+    ];
+
+    function renderSpecialVisual(special) {
+      if (special === 'q3_table') {
+        return `
+          <div class="mt-3 overflow-x-auto rounded-2xl border-2 border-purple-200 bg-purple-50/40">
+            <table class="w-full text-center text-sm sm:text-base border-collapse">
+              <thead>
+                <tr class="bg-purple-100 text-purple-950 font-extrabold">
+                  <th class="p-2.5 border border-purple-200">المناطق</th>
+                  <th class="p-2.5 border border-purple-200">المنطقة الشرقية</th>
+                  <th class="p-2.5 border border-purple-200">الرياض</th>
+                  <th class="p-2.5 border border-purple-200">مكة</th>
+                  <th class="p-2.5 border border-purple-200">القصيم</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="bg-white font-bold text-purple-950">
+                  <td class="p-2.5 border border-purple-200 bg-purple-50 font-extrabold">عدد المصابات</td>
+                  <td class="p-2.5 border border-purple-200"><span class="num-ltr" dir="ltr">٢٢,٦</span></td>
+                  <td class="p-2.5 border border-purple-200"><span class="num-ltr" dir="ltr">١٩,٤</span></td>
+                  <td class="p-2.5 border border-purple-200"><span class="num-ltr" dir="ltr">١٩,١</span></td>
+                  <td class="p-2.5 border border-purple-200"><span class="num-ltr" dir="ltr">١٢,٦</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+      if (special === 'number_line') {
+        const ticks = Array.from({ length: 11 }, (_, i) => i);
+        const labels = { 4: 'ل', 6: 'م', 7: 'ن', 8: 'هـ' };
+        let svgTicks = '';
+        ticks.forEach(i => {
+          const x = 55 + i * 49;
+          svgTicks += `<line x1="${x}" y1="54" x2="${x}" y2="78" stroke="#be185d" stroke-width="3" stroke-linecap="round"/>`;
+          if (labels[i]) {
+            svgTicks += `<circle cx="${x}" cy="66" r="6" fill="#1e1b4b"/>`;
+            svgTicks += `<text x="${x}" y="38" text-anchor="middle" font-size="22" font-weight="800" fill="#6d28d9">${labels[i]}</text>`;
+          }
+        });
+        return `
+          <div class="mt-3 p-3 rounded-2xl bg-purple-50/70 border-2 border-purple-200" dir="ltr">
+            <svg viewBox="0 0 600 120" class="w-full max-w-xl mx-auto h-auto select-none" aria-label="خط الأعداد من ٥,٥ إلى ٦,٥">
+              <defs>
+                <marker id="arrowL" markerWidth="10" markerHeight="10" refX="2" refY="5" orient="auto">
+                  <path d="M9,1 L1,5 L9,9 Z" fill="#1e1b4b"/>
+                </marker>
+                <marker id="arrowR" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+                  <path d="M1,1 L9,5 L1,9 Z" fill="#1e1b4b"/>
+                </marker>
+              </defs>
+              <line x1="25" y1="66" x2="575" y2="66" stroke="#1e1b4b" stroke-width="4" marker-start="url(#arrowL)" marker-end="url(#arrowR)"/>
+              ${svgTicks}
+              <text x="55" y="106" text-anchor="middle" font-size="20" font-weight="800" fill="#0f766e">٥,٥</text>
+              <text x="545" y="106" text-anchor="middle" font-size="20" font-weight="800" fill="#0f766e">٦,٥</text>
+            </svg>
+          </div>
+        `;
+      }
+      return '';
+    }
+
+    // =========================================================
+    // 3. PERSISTENT SCHOOL INFO & CURRICULUM PARTS
+    // =========================================================
+    let schoolInfo = {
+      teacher: 'عهود الشراري',
+      school: 'الابتدائية ٣٢٢',
+      principal: ''
+    };
+    try {
+      const savedInfo = JSON.parse(localStorage.getItem('nafsi_school_info') || 'null');
+      if (savedInfo && savedInfo.teacher) schoolInfo = savedInfo;
+    } catch (e) {}
+
+    function saveSchoolInfo() {
+      try { localStorage.setItem('nafsi_school_info', JSON.stringify(schoolInfo)); } catch (e) {}
+      renderHeaderIdentity();
+    }
+
+    function renderHeaderIdentity() {
+      const el = document.getElementById('headerIdentityLine');
+      if (!el) return;
+      const principalHtml = schoolInfo.principal
+        ? `<span>مديرة المدرسة: ${escapeHtml(schoolInfo.principal)}</span>`
+        : `<span class="opacity-85 underline decoration-dotted cursor-pointer" id="addPrincipalQuick">مديرة المدرسة: (أضيفي الاسم)</span>`;
+      el.innerHTML = `
+        <span>المعلمة: ${escapeHtml(schoolInfo.teacher)}</span>
+        <span>|</span>
+        <span>${escapeHtml(schoolInfo.school)}</span>
+        <span>|</span>
+        ${principalHtml}
+      `;
+      const quick = document.getElementById('addPrincipalQuick');
+      if (quick) quick.addEventListener('click', openSchoolModal);
+    }
+
+    function defaultPartsList() {
+      return [
+        {
+          id: 'p_decimals',
+          title: 'الكسور العشرية',
+          questions: JSON.parse(JSON.stringify(INITIAL_QUESTIONS)),
+          selectedIds: [1, 2, 3, 4, 5]
+        }
+      ];
+    }
+
+    let parts = defaultPartsList();
+    try {
+      const savedParts = JSON.parse(localStorage.getItem('nafsi_parts_v1') || 'null');
+      if (Array.isArray(savedParts) && savedParts.length > 0) parts = savedParts;
+    } catch (e) {}
+
+    let activePartId = parts[0].id;
+    function getActivePart() {
+      return parts.find(p => p.id === activePartId) || parts[0];
+    }
+    function saveParts() {
+      try { localStorage.setItem('nafsi_parts_v1', JSON.stringify(parts)); } catch (e) {}
+    }
+
+    let defaultDuration = 120; // دقيقتان افتراضيًا
+
+    // =========================================================
+    // 4. SYNC TRANSPORT: LIVE SERVER OR LOCAL BROADCASTCHANNEL
+    // =========================================================
+    const IS_SERVER_MODE =
+      window.location.protocol.startsWith('http') &&
+      window.location.hostname !== '' &&
+      !window.location.href.includes('srcdoc');
+
+    const LOCAL_CHANNEL_NAME = 'nafsi_challenge_sync_v2';
+    let localChannel = null;
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        localChannel = new BroadcastChannel(LOCAL_CHANNEL_NAME);
+      }
+    } catch (e) {}
+
+    function getLocalRooms() {
+      try { return JSON.parse(localStorage.getItem('nafsi_local_rooms') || '{}'); } catch (e) { return {}; }
+    }
+    function saveLocalRooms(rooms) {
+      try { localStorage.setItem('nafsi_local_rooms', JSON.stringify(rooms)); } catch (e) {}
+    }
+    const memoryRooms = {};
+    function readRoomLocal(code) {
+      const stored = getLocalRooms();
+      return stored[code] || memoryRooms[code] || null;
+    }
+    function writeRoomLocal(code, roomObj) {
+      memoryRooms[code] = roomObj;
+      const stored = getLocalRooms();
+      stored[code] = roomObj;
+      saveLocalRooms(stored);
+      if (localChannel) {
+        try { localChannel.postMessage({ type: 'room_updated', code }); } catch (e) {}
+      }
+    }
+
+    // =========================================================
+    // 5. APPLICATION STATE
+    // =========================================================
+    let viewMode = 'landing';
+    let roomCode = '';
+    let teacherToken = '';
+    let studentId = '';
+    let studentName = '';
+    let liveState = null;
+    let clockOffsetMs = 0;
+    let wsConn = null;
+    let timerInterval = null;
+    let lastBeepSecond = null;
+    let editingQId = null; // null when adding new question
+    let partModalMode = 'add'; // 'add' | 'rename'
+
+    (function checkUrlParams() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const c = params.get('code');
+        if (c) {
+          roomCode = c.trim();
+          viewMode = 'student_join';
+        }
+      } catch (e) {}
+    })();
+
+    // =========================================================
+    // 6. SERVER / LOCAL API ADAPTER
+    // =========================================================
+    async function apiCreateRoom(questions, duration, partTitle) {
+      if (IS_SERVER_MODE) {
+        const res = await fetch('/api/rooms', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ questions, default_duration: duration, part_title: partTitle })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'تعذر إنشاء الجولة');
+        return data;
+      } else {
+        const code = String(Math.floor(1000 + Math.random() * 9000));
+        const token = 't_' + Math.random().toString(36).slice(2, 10);
+        const room = {
+          code,
+          part_title: partTitle,
+          teacher_token: token,
+          questions: JSON.parse(JSON.stringify(questions)),
+          default_duration: duration,
+          phase: 'lobby',
+          current_index: 0,
+          duration_sec: duration,
+          started_at: null,
+          ends_at: null,
+          students: {},
+          answers: {}
+        };
+        writeRoomLocal(code, room);
+        return { code, teacher_token: token, state: buildLocalTeacherState(room) };
+      }
+    }
+
+    function buildLocalLeaderboard(room) {
+      const total = room.questions.length;
+      return Object.entries(room.students)
+        .map(([id, s]) => ({ id, name: s.name, score: s.score, total }))
+        .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'ar'));
+    }
+
+    function buildLocalTeacherState(room) {
+      const q = room.questions[room.current_index] || null;
+      const qAns = room.answers[room.current_index] || {};
+      let breakdown = null;
+      if ((room.phase === 'revealed' || room.phase === 'finished') && q) {
+        const correctIdx = q.correctIndex;
+        const correct_students = [];
+        const wrong_students = [];
+        const unanswered_students = [];
+        Object.entries(room.students).forEach(([sid, s]) => {
+          const a = qAns[sid];
+          if (!a) unanswered_students.push(s.name);
+          else if (a.choice_index === correctIdx) correct_students.push(s.name);
+          else wrong_students.push({ name: s.name, choice_index: a.choice_index });
+        });
+        breakdown = { correct_index: correctIdx, correct_students, wrong_students, unanswered_students };
+      }
+      return {
+        code: room.code,
+        part_title: room.part_title || 'الكسور العشرية',
+        phase: room.phase,
+        current_index: room.current_index,
+        total_questions: room.questions.length,
+        duration_sec: room.duration_sec,
+        started_at: room.started_at,
+        ends_at: room.ends_at,
+        server_now: Date.now(),
+        question: q,
+        students: Object.entries(room.students).map(([id, s]) => ({ id, name: s.name, score: s.score })),
+        answered_count: Object.keys(qAns).length,
+        answered_ids: Object.keys(qAns),
+        reveal_breakdown: breakdown,
+        leaderboard: buildLocalLeaderboard(room)
+      };
+    }
+
+    function buildLocalStudentState(room, sid) {
+      const includeCorrect = room.phase === 'revealed' || room.phase === 'finished';
+      let q = room.phase !== 'lobby' ? room.questions[room.current_index] : null;
+      if (q && !includeCorrect) {
+        q = { ...q };
+        delete q.correctIndex;
+      }
+      const qAns = room.answers[room.current_index] || {};
+      const myAns = sid && qAns[sid] ? qAns[sid].choice_index : null;
+      const stu = sid ? room.students[sid] : null;
+      return {
+        code: room.code,
+        part_title: room.part_title || 'الكسور العشرية',
+        phase: room.phase,
+        current_index: room.current_index,
+        total_questions: room.questions.length,
+        duration_sec: room.duration_sec,
+        started_at: room.started_at,
+        ends_at: room.ends_at,
+        server_now: Date.now(),
+        question: q,
+        my_answer: myAns,
+        my_score: stu ? stu.score : 0,
+        student_count: Object.keys(room.students).length,
+        answered_count: Object.keys(qAns).length,
+        leaderboard: room.phase === 'finished' ? buildLocalLeaderboard(room) : []
+      };
+    }
+
+    async function apiJoinRoom(code, name) {
+      if (IS_SERVER_MODE) {
+        const res = await fetch(`/api/rooms/${encodeURIComponent(code)}/join`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'تعذر الانضمام');
+        return data;
+      } else {
+        const room = readRoomLocal(code);
+        if (!room) throw new Error('كود الجولة غير موجود. في المعاينة المحلية يجب فتح الجولة من نفس المتصفح أو استخدام التجربة المزدوجة.');
+        const sid = 's_' + Math.random().toString(36).slice(2, 9);
+        room.students[sid] = { name: name.trim(), score: 0 };
+        writeRoomLocal(code, room);
+        return { student_id: sid, name: name.trim(), state: buildLocalStudentState(room, sid) };
+      }
+    }
+
+    async function apiTeacherAction(code, token, action, extra = {}) {
+      if (IS_SERVER_MODE) {
+        const res = await fetch(`/api/rooms/${encodeURIComponent(code)}/teacher/action`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ teacher_token: token, action, ...extra })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'تعذر تنفيذ الإجراء');
+        return data;
+      } else {
+        const room = readRoomLocal(code);
+        if (!room || room.teacher_token !== token) throw new Error('غير مصرح');
+        if (action === 'start_question') {
+          const dur = Math.max(5, Math.min(600, Number(extra.duration_sec || room.default_duration)));
+          room.duration_sec = dur;
+          room.started_at = Date.now();
+          room.ends_at = Date.now() + dur * 1000;
+          room.phase = 'question_open';
+          room.answers[room.current_index] = room.answers[room.current_index] || {};
+        } else if (action === 'stop_early') {
+          if (room.phase === 'question_open') {
+            room.ends_at = Date.now();
+            room.phase = 'question_closed';
+          }
+        } else if (action === 'reveal_answer') {
+          const q = room.questions[room.current_index];
+          if (extra.override_correct_index !== undefined && extra.override_correct_index !== null) {
+            q.correctIndex = Number(extra.override_correct_index);
+          }
+          const qAns = room.answers[room.current_index] || {};
+          Object.entries(qAns).forEach(([sid, a]) => {
+            if (a.choice_index === q.correctIndex && room.students[sid]) {
+              room.students[sid].score += 1;
+            }
+          });
+          room.phase = 'revealed';
+        } else if (action === 'next_question') {
+          if (room.current_index + 1 < room.questions.length) {
+            room.current_index += 1;
+            const dur = Math.max(5, Math.min(600, Number(extra.duration_sec || room.default_duration)));
+            room.duration_sec = dur;
+            room.started_at = Date.now();
+            room.ends_at = Date.now() + dur * 1000;
+            room.phase = 'question_open';
+            room.answers[room.current_index] = room.answers[room.current_index] || {};
+          } else {
+            room.phase = 'finished';
+          }
+        } else if (action === 'finish_round') {
+          room.phase = 'finished';
+        }
+        writeRoomLocal(code, room);
+        return { state: buildLocalTeacherState(room) };
+      }
+    }
+
+    async function apiSubmitAnswer(code, sid, qIdx, choiceIdx) {
+      if (IS_SERVER_MODE) {
+        const res = await fetch(`/api/rooms/${encodeURIComponent(code)}/answer`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ student_id: sid, question_index: qIdx, choice_index: choiceIdx })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'لم تُقبل الإجابة');
+        return data;
+      } else {
+        const room = readRoomLocal(code);
+        if (!room) throw new Error('الجولة غير موجودة');
+        if (room.phase !== 'question_open' || (room.ends_at && Date.now() > room.ends_at)) {
+          if (room.phase === 'question_open') {
+            room.phase = 'question_closed';
+            writeRoomLocal(code, room);
+          }
+          throw new Error('انتهى الوقت، لم تُقبل الإجابة المتأخرة');
+        }
+        room.answers[room.current_index] = room.answers[room.current_index] || {};
+        if (room.answers[room.current_index][sid]) {
+          throw new Error('تم تسجيل إجابتك مسبقًا');
+        }
+        room.answers[room.current_index][sid] = { choice_index: choiceIdx, submitted_at: Date.now() };
+        writeRoomLocal(code, room);
+        return { accepted: true, state: buildLocalStudentState(room, sid) };
+      }
+    }
+
+    function connectSync(role) {
+      if (wsConn) { try { wsConn.close(); } catch (e) {} wsConn = null; }
+      if (IS_SERVER_MODE) {
+        const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const idParam = role === 'teacher' ? teacherToken : studentId;
+        const url = `${proto}//${window.location.host}/ws/${encodeURIComponent(roomCode)}?role=${role}&id=${encodeURIComponent(idParam)}`;
+        wsConn = new WebSocket(url);
+        wsConn.onmessage = (ev) => {
+          try {
+            const msg = JSON.parse(ev.data);
+            if (msg.state) applyLiveState(msg.state);
+          } catch (e) {}
+        };
+        wsConn.onclose = () => {
+          if (viewMode === 'teacher_live' || viewMode === 'student_live') {
+            setTimeout(() => {
+              if (viewMode === 'teacher_live' || viewMode === 'student_live') connectSync(role);
+            }, 2000);
+          }
+        };
+      }
+    }
+
+    if (localChannel) {
+      localChannel.onmessage = (ev) => {
+        if (ev.data && ev.data.code === roomCode) {
+          const room = readRoomLocal(roomCode);
+          if (!room) return;
+          if (viewMode === 'teacher_live') applyLiveState(buildLocalTeacherState(room));
+          else if (viewMode === 'student_live') applyLiveState(buildLocalStudentState(room, studentId));
+        }
+      };
+    }
+
+    function applyLiveState(newState) {
+      const prevPhase = liveState ? liveState.phase : null;
+      const prevQIdx = liveState ? liveState.current_index : null;
+      liveState = newState;
+      if (newState.server_now) clockOffsetMs = newState.server_now - Date.now();
+      if (newState.phase === 'revealed' && prevPhase !== 'revealed') playCelebration();
+      if (newState.phase === 'finished' && prevPhase !== 'finished') playCelebration();
+      if (newState.phase === 'question_open' && (prevPhase !== 'question_open' || prevQIdx !== newState.current_index)) {
+        lastBeepSecond = null;
+      }
+      render();
+      startCountdownLoop();
+    }
+
+    function startCountdownLoop() {
+      if (timerInterval) clearInterval(timerInterval);
+      if (!liveState || liveState.phase !== 'question_open' || !liveState.ends_at) return;
+
+      const tick = () => {
+        if (!liveState || liveState.phase !== 'question_open') {
+          clearInterval(timerInterval);
+          return;
+        }
+        const nowServer = Date.now() + clockOffsetMs;
+        const remainMs = Math.max(0, liveState.ends_at - nowServer);
+        const remainSec = Math.ceil(remainMs / 1000);
+        const pct = liveState.duration_sec > 0
+          ? Math.max(0, Math.min(100, (remainMs / (liveState.duration_sec * 1000)) * 100))
+          : 0;
+
+        const numEl = document.getElementById('timerNum');
+        const barEl = document.getElementById('timerBar');
+        const boxEl = document.getElementById('timerBox');
+
+        if (numEl) numEl.textContent = toAr(remainSec);
+        if (barEl) barEl.style.width = pct + '%';
+
+        if (boxEl && barEl) {
+          if (remainSec <= 5 && remainSec > 0) {
+            boxEl.classList.add('urgent-timer', 'bg-rose-600', 'text-white', 'border-rose-300');
+            boxEl.classList.remove('bg-purple-900', 'text-amber-300', 'border-amber-400');
+            barEl.classList.add('bg-rose-500');
+            barEl.classList.remove('bg-gradient-to-l', 'from-amber-400', 'via-pink-500', 'to-teal-400');
+            if (lastBeepSecond !== remainSec) {
+              lastBeepSecond = remainSec;
+              playTone(880, 0.08, 'sine', 0.06);
+            }
+          } else {
+            boxEl.classList.remove('urgent-timer', 'bg-rose-600', 'text-white', 'border-rose-300');
+            boxEl.classList.add('bg-purple-900', 'text-amber-300', 'border-amber-400');
+            barEl.classList.remove('bg-rose-500');
+            barEl.classList.add('bg-gradient-to-l', 'from-amber-400', 'via-pink-500', 'to-teal-400');
+          }
+        }
+
+        if (remainMs <= 0) {
+          clearInterval(timerInterval);
+          if (!IS_SERVER_MODE && roomCode) {
+            const room = readRoomLocal(roomCode);
+            if (room && room.phase === 'question_open') {
+              room.phase = 'question_closed';
+              writeRoomLocal(roomCode, room);
+              if (viewMode === 'teacher_live') applyLiveState(buildLocalTeacherState(room));
+              else if (viewMode === 'student_live') applyLiveState(buildLocalStudentState(room, studentId));
+            }
+          }
+        }
+      };
+
+      tick();
+      timerInterval = setInterval(tick, 120);
+    }
+
+    // =========================================================
+    // 7. DUAL-SESSION SIMULATOR
+    // =========================================================
+    let simRoom = null;
+    let simTimer = null;
+    function initSimulator() {
+      const part = getActivePart();
+      const selSet = new Set(part.selectedIds);
+      const qs = part.questions.filter(q => selSet.has(q.id));
+      simRoom = {
+        code: '٣٢٢١',
+        part_title: part.title,
+        questions: JSON.parse(JSON.stringify(qs.length ? qs : part.questions.slice(0, 5))),
+        default_duration: defaultDuration,
+        phase: 'lobby',
+        current_index: 0,
+        duration_sec: defaultDuration,
+        started_at: null,
+        ends_at: null,
+        students: {
+          'sim_noura': { name: 'نورة القحطاني', score: 0 },
+          'sim_sara': { name: 'سارة الدوسري', score: 0 }
+        },
+        answers: {}
+      };
+    }
+
+    function startSimCountdown() {
+      if (simTimer) clearInterval(simTimer);
+      simTimer = setInterval(() => {
+        if (!simRoom || simRoom.phase !== 'question_open') {
+          clearInterval(simTimer);
+          return;
+        }
+        const rem = Math.max(0, simRoom.ends_at - Date.now());
+        const sec = Math.ceil(rem / 1000);
+        const pct = Math.max(0, Math.min(100, (rem / (simRoom.duration_sec * 1000)) * 100));
+        ['simTNum', 'simSNum'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = toAr(sec);
+        });
+        ['simTBar', 'simSBar'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) {
+            el.style.width = pct + '%';
+            if (sec <= 5) el.classList.add('bg-rose-500');
+            else el.classList.remove('bg-rose-500');
+          }
+        });
+        if (rem <= 0) {
+          simRoom.phase = 'question_closed';
+          clearInterval(simTimer);
+          render();
+        }
+      }, 150);
+    }
+
+    // =========================================================
+    // 8. RENDER VIEWS
+    // =========================================================
+    function render() {
+      renderHeaderIdentity();
+      const root = document.getElementById('appRoot');
+      const homeBtn = document.getElementById('homeBtn');
+      if (viewMode === 'landing') homeBtn.classList.add('hidden');
+      else homeBtn.classList.remove('hidden');
+
+      if (viewMode === 'landing') {
+        root.innerHTML = renderLanding();
+        bindLanding();
+      } else if (viewMode === 'teacher_setup') {
+        root.innerHTML = renderTeacherSetup();
+        bindTeacherSetup();
+      } else if (viewMode === 'teacher_live') {
+        root.innerHTML = renderTeacherLive();
+        bindTeacherLive();
+      } else if (viewMode === 'student_join') {
+        root.innerHTML = renderStudentJoin();
+        bindStudentJoin();
+      } else if (viewMode === 'student_live') {
+        root.innerHTML = renderStudentLive();
+        bindStudentLive();
+      } else if (viewMode === 'dual_demo') {
+        root.innerHTML = renderDualDemo();
+        bindDualDemo();
+      }
+    }
+
+    function renderLanding() {
+      const part = getActivePart();
+      return `
+        <div class="max-w-4xl mx-auto space-y-6">
+          <div class="bg-white/95 rounded-3xl p-6 sm:p-8 shadow-xl border-2 border-purple-200 text-center relative overflow-hidden">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-100 text-amber-900 font-extrabold text-xs sm:text-sm mb-3 border border-amber-300">
+              <span>🧮</span>
+              <span>مسابقة الرياضيات المباشرة للصف السادس الابتدائي</span>
+            </div>
+            <h2 class="text-3xl sm:text-4xl font-black text-purple-950 mb-2">
+              مرحبًا بكنّ في <span class="text-transparent bg-clip-text bg-gradient-to-l from-purple-700 via-pink-600 to-teal-600">تحدّي نافسي</span>
+            </h2>
+            <p class="text-purple-800/85 text-sm sm:text-base max-w-2xl mx-auto font-bold">
+              ${escapeHtml(schoolInfo.school)} — المعلمة ${escapeHtml(schoolInfo.teacher)}
+              ${schoolInfo.principal ? ` | مديرة المدرسة: ${escapeHtml(schoolInfo.principal)}` : ''}
+            </p>
+            <p class="text-purple-600 text-xs sm:text-sm mt-1 font-semibold">
+              مقسّمة إلى أجزاء وفصول المنهج (${toAr(parts.length)} جزء حاليًا — النشط: ${escapeHtml(part.title)})
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-7">
+              <button id="goTeacherBtn" type="button"
+                class="btn-tap group p-6 rounded-3xl bg-gradient-to-br from-purple-700 to-fuchsia-700 text-white text-right shadow-lg hover:shadow-xl border-2 border-amber-300/60">
+                <div class="flex items-center justify-between mb-3">
+                  <span class="w-12 h-12 rounded-2xl bg-amber-400 text-purple-950 flex items-center justify-center text-2xl font-black">👩‍🏫</span>
+                  <span class="px-3 py-1 rounded-full bg-white/20 text-xs font-bold">لوحة المعلمة</span>
+                </div>
+                <div class="text-xl font-black mb-1">إدارة الأجزاء وفتح جولة</div>
+                <div class="text-sm text-purple-100 font-medium">إضافة فصول وأسئلة جديدة، اختيار الوقت، والتحكم بالمسابقة.</div>
+              </button>
+
+              <button id="goStudentBtn" type="button"
+                class="btn-tap group p-6 rounded-3xl bg-gradient-to-br from-teal-600 to-cyan-700 text-white text-right shadow-lg hover:shadow-xl border-2 border-teal-300/60">
+                <div class="flex items-center justify-between mb-3">
+                  <span class="w-12 h-12 rounded-2xl bg-white text-teal-700 flex items-center justify-center text-2xl font-black">📱</span>
+                  <span class="px-3 py-1 rounded-full bg-white/20 text-xs font-bold">دخول الطالبات</span>
+                </div>
+                <div class="text-xl font-black mb-1">دخول طالبة بالكود</div>
+                <div class="text-sm text-teal-50 font-medium">أدخلي اسمك وكود الجولة فقط بدون بريد أو حساب.</div>
+              </button>
+            </div>
+
+            <div class="mt-5 pt-5 border-t border-purple-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div class="text-xs sm:text-sm text-purple-700 font-bold">
+                ${IS_SERVER_MODE
+                  ? '🟢 متصل بالخادم المباشر: يدعم المزامنة الحقيقية عبر جميع أجهزة الطالبات.'
+                  : '🟣 وضع المعاينة المحلية: لتجربة شاشة المعلمة والطالبة معًا على نفس الشاشة اضغطي زر التجربة المزدوجة.'}
+              </div>
+              <button id="goDualDemoBtn" type="button"
+                class="btn-tap px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-purple-950 font-black text-sm shadow shrink-0">
+                ⚡ تجربة مزدوجة فورية (معلمة + طالبة)
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function bindLanding() {
+      document.getElementById('goTeacherBtn').addEventListener('click', () => {
+        viewMode = 'teacher_setup';
+        render();
+      });
+      document.getElementById('goStudentBtn').addEventListener('click', () => {
+        viewMode = 'student_join';
+        render();
+      });
+      document.getElementById('goDualDemoBtn').addEventListener('click', () => {
+        initSimulator();
+        viewMode = 'dual_demo';
+        render();
+      });
+    }
+
+    // ---------------- TEACHER SETUP (PARTS + QUESTIONS + TIMER) ----------------
+    function renderTeacherSetup() {
+      const part = getActivePart();
+      const selSet = new Set(part.selectedIds);
+      const selectedCount = selSet.size;
+
+      const partTabs = parts.map(p => {
+        const isActive = p.id === part.id;
+        return `
+          <button type="button" class="part-tab-btn btn-tap px-4 py-2 rounded-2xl text-sm font-black border-2 transition ${
+            isActive
+              ? 'bg-gradient-to-l from-purple-700 to-fuchsia-600 text-white border-amber-300 shadow'
+              : 'bg-purple-50 hover:bg-purple-100 text-purple-900 border-purple-200'
+          }" data-pid="${p.id}">
+            📚 ${escapeHtml(p.title)} (${toAr(p.questions.length)})
+          </button>
+        `;
+      }).join('');
+
+      const cards = part.questions.length
+        ? part.questions.map((q, i) => {
+            const checked = selSet.has(q.id);
+            return `
+              <div class="rounded-2xl p-4 border-2 transition ${checked ? 'bg-white border-purple-500 shadow-md' : 'bg-white/60 border-purple-100 opacity-85'}">
+                <div class="flex items-start justify-between gap-3">
+                  <label class="flex items-start gap-3 cursor-pointer flex-1">
+                    <input type="checkbox" class="q-check mt-1.5 w-5 h-5 accent-purple-700 rounded cursor-pointer" data-qid="${q.id}" ${checked ? 'checked' : ''} />
+                    <div class="flex-1">
+                      <div class="flex items-center gap-2 mb-1">
+                        <span class="px-2.5 py-0.5 rounded-lg bg-purple-100 text-purple-900 font-black text-xs">س${toAr(i + 1)}</span>
+                        <span class="px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-xs">الإجابة: ${LETTERS[q.correctIndex]}</span>
+                      </div>
+                      <div class="text-sm sm:text-base font-bold text-purple-950 leading-relaxed">${renderMathHtml(q.text)}</div>
+                      <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mt-2 text-xs">
+                        ${q.options.map((opt, idx) => `
+                          <div class="px-2 py-1 rounded-lg border ${idx === q.correctIndex ? 'bg-emerald-50 border-emerald-300 font-extrabold text-emerald-900' : 'bg-gray-50 border-gray-200 text-gray-700'}">
+                            <span class="font-black">${LETTERS[idx]}:</span> ${renderMathHtml(opt)}
+                          </div>
+                        `).join('')}
+                      </div>
+                    </div>
+                  </label>
+                  <button type="button" class="edit-q-btn btn-tap px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-extrabold shrink-0" data-qid="${q.id}">
+                    تعديل
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('')
+        : `<div class="bg-white rounded-3xl p-8 text-center border-2 border-dashed border-purple-300 text-purple-700 font-bold">
+             هذا الجزء فارغ حاليًا — اضغطي على «+ إضافة سؤال جديد» لإضافة أول سؤال لهذا الفصل!
+           </div>`;
+
+      const presets = [
+        { sec: 30, label: '٣٠ ث' },
+        { sec: 60, label: 'دقيقة' },
+        { sec: 90, label: '٩٠ ث' },
+        { sec: 120, label: 'دقيقتان' },
+        { sec: 180, label: '٣ دقائق' }
+      ];
+
+      return `
+        <div class="space-y-5">
+          <!-- Parts / Chapters Bar -->
+          <div class="bg-white rounded-3xl p-5 shadow-lg border-2 border-purple-200 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-base sm:text-lg font-black text-purple-950">أجزاء وفصول المنهج في «تحدّي نافسي»</div>
+              <div class="flex flex-wrap gap-2">
+                <button id="renamePartBtn" type="button" class="btn-tap px-3 py-1.5 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-900 text-xs font-extrabold">✏️ تعديل اسم الجزء</button>
+                <button id="addPartBtn" type="button" class="btn-tap px-3.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold shadow">+ إضافة جزء / فصل جديد</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">${partTabs}</div>
+          </div>
+
+          <!-- Active Part Controls & Timer -->
+          <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-xl border-2 border-purple-200 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 class="text-xl sm:text-2xl font-black text-purple-950">الجزء النشط: ${escapeHtml(part.title)}</h2>
+                <p class="text-sm text-purple-700 font-semibold mt-0.5">اختاري الأسئلة أو أضيفي أسئلة جديدة، وحدّدي وقت الإجابة (الافتراضي دقيقتان).</p>
+              </div>
+              <button id="openRoomBtn" type="button"
+                class="btn-tap px-6 py-3 rounded-2xl bg-gradient-to-l from-purple-700 via-fuchsia-600 to-teal-600 text-white font-black text-base shadow-lg hover:shadow-xl">
+                فتح الجولة (${toAr(selectedCount)} أسئلة) 🚀
+              </button>
+            </div>
+
+            <!-- Timer Presets + Custom Seconds -->
+            <div class="p-3.5 rounded-2xl bg-purple-50 border border-purple-200 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs sm:text-sm font-black text-purple-950">⏱ مدة السؤال:</span>
+                ${presets.map(pr => `
+                  <button type="button" class="dur-preset-btn btn-tap px-3 py-1.5 rounded-xl text-xs font-black border ${
+                    defaultDuration === pr.sec
+                      ? 'bg-purple-700 text-white border-purple-700'
+                      : 'bg-white text-purple-900 border-purple-200 hover:bg-purple-100'
+                  }" data-sec="${pr.sec}">${pr.label}</button>
+                `).join('')}
+              </div>
+              <div class="flex items-center gap-2">
+                <label class="text-xs font-extrabold text-purple-900">أو وقت مخصص:</label>
+                <input id="customDurInput" type="number" min="5" max="600" value="${defaultDuration}"
+                  class="w-20 rounded-xl border-2 border-purple-300 bg-white px-2 py-1 font-black text-center text-sm" />
+                <span class="text-xs font-bold text-purple-700">ثانية</span>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-purple-100">
+              <button id="addQuestionBtn" type="button" class="btn-tap px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-purple-950 text-xs sm:text-sm font-black shadow">+ إضافة سؤال جديد لهذا الجزء</button>
+              <button id="selectFirst5Btn" type="button" class="btn-tap px-3 py-1.5 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-900 text-xs font-extrabold">أول ٥ أسئلة</button>
+              <button id="selectAllBtn" type="button" class="btn-tap px-3 py-1.5 rounded-xl bg-teal-100 hover:bg-teal-200 text-teal-900 text-xs font-extrabold">تحديد الكل (${toAr(part.questions.length)})</button>
+              <button id="selectNoneBtn" type="button" class="btn-tap px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-extrabold">إلغاء التحديد</button>
+              <span class="mr-auto text-xs font-black text-fuchsia-700">المختارة: ${toAr(selectedCount)} من ${toAr(part.questions.length)}</span>
+            </div>
+          </div>
+
+          <div class="space-y-3">${cards}</div>
+        </div>
+      `;
+    }
+
+    function bindTeacherSetup() {
+      const part = getActivePart();
+
+      document.querySelectorAll('.part-tab-btn').forEach(btn => {
+        btn.addEventListener('click', e => {
+          activePartId = e.currentTarget.dataset.pid;
+          render();
+        });
+      });
+
+      document.getElementById('addPartBtn').addEventListener('click', () => {
+        partModalMode = 'add';
+        document.getElementById('partModalTitle').textContent = 'إضافة جزء / فصل جديد';
+        document.getElementById('inputPartTitle').value = '';
+        document.getElementById('partModal').classList.remove('hidden');
+      });
+
+      document.getElementById('renamePartBtn').addEventListener('click', () => {
+        partModalMode = 'rename';
+        document.getElementById('partModalTitle').textContent = 'تعديل عنوان الجزء';
+        document.getElementById('inputPartTitle').value = part.title;
+        document.getElementById('partModal').classList.remove('hidden');
+      });
+
+      document.getElementById('addQuestionBtn').addEventListener('click', () => {
+        openEditModal(null);
+      });
+
+      document.querySelectorAll('.dur-preset-btn').forEach(btn => {
+        btn.addEventListener('click', e => {
+          defaultDuration = Number(e.currentTarget.dataset.sec);
+          render();
+        });
+      });
+
+      document.getElementById('customDurInput').addEventListener('change', e => {
+        const val = Math.max(5, Math.min(600, Number(e.target.value) || 120));
+        defaultDuration = val;
+        render();
+      });
+
+      document.getElementById('selectFirst5Btn').addEventListener('click', () => {
+        part.selectedIds = part.questions.slice(0, 5).map(q => q.id);
+        saveParts();
+        render();
+      });
+      document.getElementById('selectAllBtn').addEventListener('click', () => {
+        part.selectedIds = part.questions.map(q => q.id);
+        saveParts();
+        render();
+      });
+      document.getElementById('selectNoneBtn').addEventListener('click', () => {
+        part.selectedIds = [];
+        saveParts();
+        render();
+      });
+
+      document.querySelectorAll('.q-check').forEach(cb => {
+        cb.addEventListener('change', e => {
+          const id = Number(e.target.dataset.qid);
+          const set = new Set(part.selectedIds);
+          if (e.target.checked) set.add(id);
+          else set.delete(id);
+          part.selectedIds = Array.from(set);
+          saveParts();
+          render();
+        });
+      });
+
+      document.querySelectorAll('.edit-q-btn').forEach(btn => {
+        btn.addEventListener('click', e => {
+          openEditModal(Number(e.currentTarget.dataset.qid));
+        });
+      });
+
+      document.getElementById('openRoomBtn').addEventListener('click', async () => {
+        const selSet = new Set(part.selectedIds);
+        const chosen = part.questions.filter(q => selSet.has(q.id));
+        if (!chosen.length) {
+          showToast('يرجى تحديد سؤال واحد على الأقل قبل فتح الجولة');
+          return;
+        }
+        try {
+          const res = await apiCreateRoom(chosen, defaultDuration, part.title);
+          roomCode = res.code;
+          teacherToken = res.teacher_token;
+          viewMode = 'teacher_live';
+          applyLiveState(res.state);
+          connectSync('teacher');
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+    }
+
+    // Modals: School Info
+    function openSchoolModal() {
+      document.getElementById('inputTeacherName').value = schoolInfo.teacher;
+      document.getElementById('inputSchoolName').value = schoolInfo.school;
+      document.getElementById('inputPrincipalName').value = schoolInfo.principal;
+      document.getElementById('schoolModal').classList.remove('hidden');
+    }
+    document.getElementById('editSchoolBtn').addEventListener('click', openSchoolModal);
+    document.getElementById('closeSchoolModalBtn').addEventListener('click', () => document.getElementById('schoolModal').classList.add('hidden'));
+    document.getElementById('cancelSchoolBtn').addEventListener('click', () => document.getElementById('schoolModal').classList.add('hidden'));
+    document.getElementById('saveSchoolBtn').addEventListener('click', () => {
+      schoolInfo.teacher = document.getElementById('inputTeacherName').value.trim() || 'عهود الشراري';
+      schoolInfo.school = document.getElementById('inputSchoolName').value.trim() || 'الابتدائية ٣٢٢';
+      schoolInfo.principal = document.getElementById('inputPrincipalName').value.trim();
+      saveSchoolInfo();
+      document.getElementById('schoolModal').classList.add('hidden');
+      showToast('تم تحديث بيانات المدرسة');
+      render();
+    });
+
+    // Modals: Part
+    document.getElementById('closePartModalBtn').addEventListener('click', () => document.getElementById('partModal').classList.add('hidden'));
+    document.getElementById('cancelPartBtn').addEventListener('click', () => document.getElementById('partModal').classList.add('hidden'));
+    document.getElementById('savePartBtn').addEventListener('click', () => {
+      const title = document.getElementById('inputPartTitle').value.trim();
+      if (!title) { showToast('يرجى كتابة عنوان الجزء'); return; }
+      if (partModalMode === 'add') {
+        const newId = 'p_' + Date.now();
+        parts.push({ id: newId, title, questions: [], selectedIds: [] });
+        activePartId = newId;
+        showToast('تمت إضافة الجزء الجديد');
+      } else {
+        getActivePart().title = title;
+        showToast('تم تعديل عنوان الجزء');
+      }
+      saveParts();
+      document.getElementById('partModal').classList.add('hidden');
+      render();
+    });
+
+    // Modals: Edit / Add Question
+    function openEditModal(qid) {
+      const part = getActivePart();
+      editingQId = qid;
+      if (qid === null) {
+        document.getElementById('editModalHeading').textContent = 'إضافة سؤال جديد إلى: ' + part.title;
+        document.getElementById('editQNum').textContent = '';
+        document.getElementById('editQText').value = '';
+        document.getElementById('editOpt0').value = '';
+        document.getElementById('editOpt1').value = '';
+        document.getElementById('editOpt2').value = '';
+        document.getElementById('editOpt3').value = '';
+        document.getElementById('editCorrect').value = '0';
+      } else {
+        const q = part.questions.find(x => x.id === qid);
+        if (!q) return;
+        document.getElementById('editModalHeading').textContent = 'تعديل السؤال';
+        document.getElementById('editQNum').textContent = toAr(qid);
+        document.getElementById('editQText').value = q.text;
+        document.getElementById('editOpt0').value = q.options[0];
+        document.getElementById('editOpt1').value = q.options[1];
+        document.getElementById('editOpt2').value = q.options[2];
+        document.getElementById('editOpt3').value = q.options[3];
+        document.getElementById('editCorrect').value = String(q.correctIndex);
+      }
+      document.getElementById('editModal').classList.remove('hidden');
+    }
+
+    document.getElementById('closeEditModalBtn').addEventListener('click', () => document.getElementById('editModal').classList.add('hidden'));
+    document.getElementById('cancelEditBtn').addEventListener('click', () => document.getElementById('editModal').classList.add('hidden'));
+    document.getElementById('saveEditBtn').addEventListener('click', () => {
+      const part = getActivePart();
+      const text = document.getElementById('editQText').value.trim();
+      const opts = [
+        document.getElementById('editOpt0').value.trim(),
+        document.getElementById('editOpt1').value.trim(),
+        document.getElementById('editOpt2').value.trim(),
+        document.getElementById('editOpt3').value.trim()
+      ];
+      const correct = Number(document.getElementById('editCorrect').value);
+
+      if (!text || opts.some(o => !o)) {
+        showToast('يرجى كتابة نص السؤال والخيارات الأربعة كاملة');
+        return;
+      }
+
+      if (editingQId === null) {
+        const nextId = part.questions.reduce((m, x) => Math.max(m, x.id), 0) + 1;
+        part.questions.push({ id: nextId, text, options: opts, correctIndex: correct, special: null });
+        part.selectedIds.push(nextId);
+        showToast('تمت إضافة السؤال وتحديده للجولة');
+      } else {
+        const q = part.questions.find(x => x.id === editingQId);
+        if (q) {
+          q.text = text;
+          q.options = opts;
+          q.correctIndex = correct;
+        }
+        showToast('تم حفظ تعديلات السؤال');
+      }
+      saveParts();
+      document.getElementById('editModal').classList.add('hidden');
+      render();
+    });
+
+    // ---------------- TEACHER LIVE ----------------
+    function renderTeacherLive() {
+      const st = liveState;
+      if (!st) return '<div class="text-center p-10 font-bold">جاري التحميل...</div>';
+
+      const joinUrl = IS_SERVER_MODE ? `${window.location.origin}/?code=${st.code}` : `كود الجولة: ${st.code}`;
+      const studentBadges = st.students.length
+        ? st.students.map(s => {
+            const answered = st.answered_ids && st.answered_ids.includes(s.id);
+            return `
+              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold border ${
+                answered && st.phase === 'question_open'
+                  ? 'bg-teal-100 border-teal-400 text-teal-900'
+                  : 'bg-purple-50 border-purple-200 text-purple-900'
+              }">
+                <span>${escapeHtml(s.name)}</span>
+                <span class="px-1.5 py-0.5 rounded-full bg-amber-300 text-purple-950 text-xs font-black">${toAr(s.score)}</span>
+              </span>
+            `;
+          }).join('')
+        : '<div class="text-sm text-purple-500 font-bold">بانتظار انضمام الطالبات...</div>';
+
+      if (st.phase === 'finished') return renderFinalLeaderboard(st.leaderboard, true, st.part_title);
+
+      const q = st.question;
+      const progressText = `السؤال ${toAr(st.current_index + 1)} من ${toAr(st.total_questions)}`;
+
+      return `
+        <div class="space-y-5">
+          <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-lg border-2 border-purple-200 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-3">
+              <div class="px-4 py-2 rounded-2xl bg-gradient-to-l from-purple-700 to-fuchsia-700 text-white">
+                <div class="text-xs font-bold text-amber-200">كود الجولة</div>
+                <div class="text-2xl sm:text-3xl font-black tracking-widest num-ltr" dir="ltr">${toAr(st.code)}</div>
+              </div>
+              <div>
+                <div class="text-xs font-extrabold text-fuchsia-700">تحدّي نافسي — ${escapeHtml(st.part_title || 'الكسور العشرية')}</div>
+                <div class="text-sm font-black text-purple-950">${progressText}</div>
+                <div class="text-xs sm:text-sm font-bold text-teal-700">
+                  المنضمات: ${toAr(st.students.length)} طالبة | الإجابات المستلمة: ${toAr(st.answered_count)} من ${toAr(st.students.length)}
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="copyJoinBtn" type="button" data-copy="${escapeHtml(joinUrl)}"
+                class="btn-tap px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-extrabold shadow">
+                نسخ رابط وكود الدخول 📋
+              </button>
+              <button id="finishNowBtn" type="button"
+                class="btn-tap px-3.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs sm:text-sm font-bold">
+                إنهاء وعرض الترتيب
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white/90 rounded-3xl p-4 shadow border border-purple-100">
+            <div class="text-xs font-extrabold text-purple-800 mb-2">الطالبات المنضمات (${toAr(st.students.length)}):</div>
+            <div class="flex flex-wrap gap-2 max-h-36 overflow-y-auto">${studentBadges}</div>
+          </div>
+
+          ${q ? `
+            <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-xl border-2 border-purple-200 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <span class="px-3.5 py-1 rounded-full bg-purple-100 text-purple-900 font-black text-sm">${progressText}</span>
+
+                ${st.phase === 'question_open' ? `
+                  <div id="timerBox" class="px-4 py-1.5 rounded-2xl bg-purple-900 text-amber-300 border-2 border-amber-400 font-black text-2xl">
+                    ⏱ <span id="timerNum">${toAr(st.duration_sec)}</span> ث
+                  </div>
+                ` : ''}
+              </div>
+
+              ${st.phase === 'question_open' ? `
+                <div class="w-full h-3.5 bg-purple-100 rounded-full overflow-hidden">
+                  <div id="timerBar" class="h-full bg-gradient-to-l from-amber-400 via-pink-500 to-teal-400 transition-all duration-100" style="width:100%"></div>
+                </div>
+              ` : ''}
+
+              <div class="p-4 sm:p-5 rounded-2xl bg-purple-50/50 border border-purple-100">
+                <div class="text-lg sm:text-2xl font-black text-purple-950 leading-relaxed">${renderMathHtml(q.text)}</div>
+                ${q.special ? renderSpecialVisual(q.special) : ''}
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                ${q.options.map((opt, idx) => {
+                  const style = OPT_STYLES[idx];
+                  const isCorrect = idx === q.correctIndex;
+                  const highlight = st.phase === 'revealed' && isCorrect ? 'correct-reveal-anim ring-4 ring-emerald-500' : '';
+                  return `
+                    <div class="p-3.5 rounded-2xl border-2 flex items-center gap-3 ${style.bg} ${highlight}">
+                      <span class="w-10 h-10 rounded-xl ${style.badge} flex items-center justify-center font-black text-lg shrink-0">${LETTERS[idx]}</span>
+                      <span class="text-base sm:text-lg font-extrabold text-purple-950">${renderMathHtml(opt)}</span>
+                      ${isCorrect ? '<span class="mr-auto text-xs font-black px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800">المحفوظة ✓</span>' : ''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              <div class="pt-4 border-t border-purple-100 flex flex-wrap items-center justify-between gap-3">
+                ${st.phase === 'lobby' ? `
+                  <div class="flex items-center gap-2">
+                    <label class="text-sm font-extrabold text-purple-900">مدة هذا السؤال:</label>
+                    <input id="qDurInput" type="number" min="5" max="600" value="${st.duration_sec}" class="w-24 rounded-xl border-2 border-purple-300 px-2.5 py-1.5 font-black text-center" />
+                    <span class="text-sm font-bold text-purple-700">ثانية</span>
+                  </div>
+                  <button id="startQBtn" type="button" class="btn-tap px-6 py-3 rounded-2xl bg-gradient-to-l from-purple-700 to-teal-600 text-white font-black text-base shadow-lg">
+                    عرض السؤال وبدء المؤقت ▶
+                  </button>
+                ` : ''}
+
+                ${st.phase === 'question_open' ? `
+                  <div class="text-sm font-bold text-teal-800">السؤال معروض الآن على أجهزة الطالبات...</div>
+                  <button id="stopEarlyBtn" type="button" class="btn-tap px-5 py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-black text-sm sm:text-base shadow-lg">
+                    إيقاف الإجابات الآن ⏹
+                  </button>
+                ` : ''}
+
+                ${st.phase === 'question_closed' ? `
+                  <div class="flex flex-wrap items-center gap-2">
+                    <label class="text-sm font-extrabold text-purple-900">الإجابة الصحيحة المحفوظة (يمكنك تغييرها قبل الكشف):</label>
+                    <select id="overrideCorrectSelect" class="rounded-xl border-2 border-amber-400 bg-amber-50 px-3 py-1.5 font-black text-purple-950">
+                      ${LETTERS.map((l, idx) => `<option value="${idx}" ${idx === q.correctIndex ? 'selected' : ''}>${l}</option>`).join('')}
+                    </select>
+                  </div>
+                  <button id="revealBtn" type="button" class="btn-tap px-6 py-3 rounded-2xl bg-gradient-to-l from-amber-500 to-pink-600 text-white font-black text-base shadow-lg">
+                    كشف الإجابة ومنح النقاط ✨
+                  </button>
+                ` : ''}
+
+                ${st.phase === 'revealed' ? `
+                  <div class="flex items-center gap-2">
+                    <label class="text-sm font-extrabold text-purple-900">مدة السؤال التالي:</label>
+                    <input id="nextDurInput" type="number" min="5" max="600" value="${defaultDuration}" class="w-24 rounded-xl border-2 border-purple-300 px-2.5 py-1.5 font-black text-center" />
+                    <span class="text-sm font-bold text-purple-700">ثانية</span>
+                  </div>
+                  <button id="nextQBtn" type="button" class="btn-tap px-6 py-3 rounded-2xl bg-gradient-to-l from-purple-700 to-teal-600 text-white font-black text-base shadow-lg">
+                    ${st.current_index + 1 < st.total_questions ? 'عرض السؤال التالي وبدء المؤقت ⏭' : 'عرض الترتيب النهائي 🏆'}
+                  </button>
+                ` : ''}
+              </div>
+
+              ${st.phase === 'revealed' && st.reveal_breakdown ? renderRevealBreakdown(st.reveal_breakdown) : ''}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function renderRevealBreakdown(bd) {
+      return `
+        <div class="mt-4 pt-4 border-t-2 border-purple-100 grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
+            <div class="font-black text-emerald-900 text-sm mb-2">✅ أجابت صح (${toAr(bd.correct_students.length)})</div>
+            <div class="flex flex-wrap gap-1.5">
+              ${bd.correct_students.length ? bd.correct_students.map(n => `<span class="px-2.5 py-1 rounded-lg bg-white text-emerald-900 text-xs font-bold border border-emerald-200">${escapeHtml(n)}</span>`).join('') : '<span class="text-xs text-emerald-700">لا يوجد</span>'}
+            </div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200">
+            <div class="font-black text-rose-900 text-sm mb-2">❌ أخطأت (${toAr(bd.wrong_students.length)})</div>
+            <div class="flex flex-wrap gap-1.5">
+              ${bd.wrong_students.length ? bd.wrong_students.map(w => `<span class="px-2.5 py-1 rounded-lg bg-white text-rose-900 text-xs font-bold border border-rose-200">${escapeHtml(w.name)} (${LETTERS[w.choice_index]})</span>`).join('') : '<span class="text-xs text-rose-700">لا يوجد</span>'}
+            </div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-gray-50 border border-gray-200">
+            <div class="font-black text-gray-800 text-sm mb-2">⏳ لم تجب (${toAr(bd.unanswered_students.length)})</div>
+            <div class="flex flex-wrap gap-1.5">
+              ${bd.unanswered_students.length ? bd.unanswered_students.map(n => `<span class="px-2.5 py-1 rounded-lg bg-white text-gray-700 text-xs font-bold border border-gray-200">${escapeHtml(n)}</span>`).join('') : '<span class="text-xs text-gray-600">الجميع أجبن</span>'}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function bindTeacherLive() {
+      const copyBtn = document.getElementById('copyJoinBtn');
+      if (copyBtn) {
+        copyBtn.addEventListener('click', () => {
+          const text = copyBtn.dataset.copy;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => showToast('تم نسخ رابط وكود الجولة'));
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); } catch (e) {}
+            document.body.removeChild(ta);
+            showToast('تم نسخ رابط وكود الجولة');
+          }
+        });
+      }
+      const finishBtn = document.getElementById('finishNowBtn');
+      if (finishBtn) finishBtn.addEventListener('click', async () => applyLiveState((await apiTeacherAction(roomCode, teacherToken, 'finish_round')).state));
+      const startBtn = document.getElementById('startQBtn');
+      if (startBtn) startBtn.addEventListener('click', async () => {
+        const dur = Number(document.getElementById('qDurInput')?.value || defaultDuration);
+        applyLiveState((await apiTeacherAction(roomCode, teacherToken, 'start_question', { duration_sec: dur })).state);
+      });
+      const stopBtn = document.getElementById('stopEarlyBtn');
+      if (stopBtn) stopBtn.addEventListener('click', async () => applyLiveState((await apiTeacherAction(roomCode, teacherToken, 'stop_early')).state));
+      const revealBtn = document.getElementById('revealBtn');
+      if (revealBtn) revealBtn.addEventListener('click', async () => {
+        const override = Number(document.getElementById('overrideCorrectSelect')?.value);
+        applyLiveState((await apiTeacherAction(roomCode, teacherToken, 'reveal_answer', { override_correct_index: override })).state);
+      });
+      const nextBtn = document.getElementById('nextQBtn');
+      if (nextBtn) nextBtn.addEventListener('click', async () => {
+        const dur = Number(document.getElementById('nextDurInput')?.value || defaultDuration);
+        applyLiveState((await apiTeacherAction(roomCode, teacherToken, 'next_question', { duration_sec: dur })).state);
+      });
+    }
+
+    // ---------------- STUDENT JOIN & LIVE ----------------
+    function renderStudentJoin() {
+      return `
+        <div class="max-w-md mx-auto bg-white rounded-3xl p-6 sm:p-8 shadow-xl border-2 border-teal-200">
+          <div class="text-center mb-6">
+            <div class="w-16 h-16 mx-auto rounded-3xl bg-gradient-to-br from-teal-500 to-purple-600 text-white flex items-center justify-center text-3xl shadow-lg mb-3">🌟</div>
+            <h2 class="text-2xl font-black text-purple-950">دخول الطالبة — تحدّي نافسي</h2>
+            <p class="text-sm text-purple-700 font-semibold mt-1">أدخلي اسمك وكود الجولة الذي شاركته المعلمة</p>
+          </div>
+          <form id="joinForm" class="space-y-4">
+            <div>
+              <label class="block text-sm font-extrabold text-purple-900 mb-1">اسم الطالبة</label>
+              <input id="stuNameInput" type="text" required minlength="2" placeholder="مثال: نورة الحربي" value="${escapeHtml(studentName)}"
+                class="w-full rounded-2xl border-2 border-purple-200 focus:border-teal-500 outline-none p-3.5 text-base font-bold" />
+            </div>
+            <div>
+              <label class="block text-sm font-extrabold text-purple-900 mb-1">كود الجولة</label>
+              <input id="stuCodeInput" type="text" required placeholder="مثال: ٤٨٢١" value="${escapeHtml(roomCode)}" dir="ltr"
+                class="w-full rounded-2xl border-2 border-purple-200 focus:border-teal-500 outline-none p-3.5 text-xl font-black text-center tracking-widest" />
+            </div>
+            <div id="joinErr" class="hidden text-sm font-bold text-rose-600 bg-rose-50 p-3 rounded-xl border border-rose-200"></div>
+            <button type="submit" class="btn-tap w-full py-3.5 rounded-2xl bg-gradient-to-l from-teal-600 to-purple-700 text-white font-black text-lg shadow-lg">
+              دخول المسابقة 🚀
+            </button>
+          </form>
+        </div>
+      `;
+    }
+
+    function bindStudentJoin() {
+      document.getElementById('joinForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const name = document.getElementById('stuNameInput').value.trim();
+        let code = document.getElementById('stuCodeInput').value.trim();
+        code = code.replace(/[٠-٩]/g, d => String(AR_DIGITS.indexOf(d)));
+        const errBox = document.getElementById('joinErr');
+        errBox.classList.add('hidden');
+        try {
+          const res = await apiJoinRoom(code, name);
+          roomCode = code;
+          studentId = res.student_id;
+          studentName = res.name;
+          viewMode = 'student_live';
+          applyLiveState(res.state);
+          connectSync('student');
+        } catch (err) {
+          errBox.textContent = err.message;
+          errBox.classList.remove('hidden');
+        }
+      });
+    }
+
+    function renderStudentLive() {
+      const st = liveState;
+      if (!st) return '<div class="text-center p-10 font-bold">جاري الاتصال...</div>';
+      if (st.phase === 'finished') return renderFinalLeaderboard(st.leaderboard, false, st.part_title);
+
+      const headerBar = `
+        <div class="bg-white rounded-2xl p-3.5 shadow border border-purple-200 flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div class="font-extrabold text-purple-950 text-sm sm:text-base">👋 ${escapeHtml(studentName)}</div>
+          <div class="flex items-center gap-2">
+            <span class="px-3 py-1 rounded-xl bg-amber-100 text-amber-950 font-black text-xs sm:text-sm border border-amber-300">
+              نقاطك: ${toAr(st.my_score)}
+            </span>
+            <span class="px-3 py-1 rounded-xl bg-purple-100 text-purple-900 font-black text-xs sm:text-sm">
+              السؤال ${toAr(st.current_index + 1)} من ${toAr(st.total_questions)}
+            </span>
+          </div>
+        </div>
+      `;
+
+      if (st.phase === 'lobby' || !st.question) {
+        return `
+          <div class="max-w-xl mx-auto">
+            ${headerBar}
+            <div class="bg-white rounded-3xl p-8 text-center shadow-xl border-2 border-purple-200">
+              <div class="text-5xl mb-4 animate-bounce">⏳</div>
+              <div class="text-xs font-black text-fuchsia-700 mb-1">${escapeHtml(st.part_title || 'الكسور العشرية')}</div>
+              <h2 class="text-2xl font-black text-purple-950 mb-2">أهلًا بك يا ${escapeHtml(studentName)}!</h2>
+              <p class="text-purple-700 font-bold">تم تسجيل حضورك بنجاح. انتظري حتى تعرض المعلمة السؤال الأول.</p>
+              <div class="mt-4 inline-block px-4 py-2 rounded-2xl bg-teal-50 text-teal-800 font-extrabold text-sm border border-teal-200">
+                عدد المنضمات الآن: ${toAr(st.student_count)}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      const q = st.question;
+      const myAns = st.my_answer;
+      const isOpen = st.phase === 'question_open';
+      const isClosed = st.phase === 'question_closed';
+      const isRevealed = st.phase === 'revealed';
+
+      return `
+        <div class="max-w-2xl mx-auto space-y-4">
+          ${headerBar}
+
+          ${isOpen ? `
+            <div class="bg-white rounded-3xl p-4 shadow-md border-2 border-purple-200 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-black text-purple-900">الوقت المتبقي</span>
+                <div id="timerBox" class="px-4 py-1 rounded-2xl bg-purple-900 text-amber-300 border-2 border-amber-400 font-black text-2xl">
+                  ⏱ <span id="timerNum">${toAr(st.duration_sec)}</span> ث
+                </div>
+              </div>
+              <div class="w-full h-3.5 bg-purple-100 rounded-full overflow-hidden">
+                <div id="timerBar" class="h-full bg-gradient-to-l from-amber-400 via-pink-500 to-teal-400 transition-all duration-100" style="width:100%"></div>
+              </div>
+            </div>
+          ` : ''}
+
+          ${isClosed ? `
+            <div class="p-4 rounded-2xl bg-amber-100 border-2 border-amber-400 text-amber-950 text-center font-black text-base sm:text-lg shadow">
+              ⏰ انتهى الوقت، بانتظار كشف الإجابة
+            </div>
+          ` : ''}
+
+          ${myAns !== null && isOpen ? `
+            <div class="p-4 rounded-2xl bg-teal-100 border-2 border-teal-400 text-teal-950 text-center font-black text-base shadow">
+              ✅ تم تسجيل إجابتك (${LETTERS[myAns]}) — تابعي الوقت المتبقي
+            </div>
+          ` : ''}
+
+          ${isRevealed ? `
+            <div class="p-4 rounded-2xl text-center font-black text-base sm:text-lg shadow border-2 ${
+              myAns === q.correctIndex ? 'bg-emerald-100 border-emerald-400 text-emerald-950' : 'bg-rose-100 border-rose-300 text-rose-950'
+            }">
+              ${myAns === q.correctIndex
+                ? '🎉 أحسنتِ! إجابتك صحيحة (+١ نقطة)'
+                : myAns === null
+                  ? `انتهى السؤال — الإجابة الصحيحة هي (${LETTERS[q.correctIndex]})`
+                  : `حظًا أوفر! الإجابة الصحيحة هي (${LETTERS[q.correctIndex]})`}
+            </div>
+          ` : ''}
+
+          <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-xl border-2 border-purple-200">
+            <div class="text-lg sm:text-2xl font-black text-purple-950 leading-relaxed">${renderMathHtml(q.text)}</div>
+            ${q.special ? renderSpecialVisual(q.special) : ''}
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${q.options.map((opt, idx) => {
+              const style = OPT_STYLES[idx];
+              const chosen = myAns === idx;
+              const disabled = !isOpen || myAns !== null;
+              let extraCls = '';
+              if (chosen && !isRevealed) extraCls = `ring-4 ${style.ring} scale-[1.01]`;
+              if (isRevealed && idx === q.correctIndex) extraCls = 'correct-reveal-anim ring-4 ring-emerald-500 bg-emerald-50 border-emerald-400';
+              else if (isRevealed && chosen && idx !== q.correctIndex) extraCls = 'ring-4 ring-rose-400 bg-rose-50 border-rose-300';
+
+              return `
+                <button type="button" class="stu-opt-btn btn-tap p-4 rounded-2xl border-2 text-right flex items-center gap-3.5 min-h-[70px] shadow-sm ${style.bg} ${extraCls} ${disabled ? 'cursor-default' : 'cursor-pointer'}"
+                  data-idx="${idx}" ${disabled ? 'disabled' : ''}>
+                  <span class="w-11 h-11 rounded-xl ${style.badge} flex items-center justify-center font-black text-xl shrink-0 shadow">${LETTERS[idx]}</span>
+                  <span class="text-base sm:text-xl font-black text-purple-950 leading-snug">${renderMathHtml(opt)}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function bindStudentLive() {
+      document.querySelectorAll('.stu-opt-btn').forEach(btn => {
+        btn.addEventListener('click', async e => {
+          const idx = Number(e.currentTarget.dataset.idx);
+          try {
+            const res = await apiSubmitAnswer(roomCode, studentId, liveState.current_index, idx);
+            playTone(660, 0.12, 'triangle', 0.08);
+            applyLiveState(res.state);
+          } catch (err) {
+            showToast(err.message);
+          }
+        });
+      });
+    }
+
+    // ---------------- FINAL LEADERBOARD ----------------
+    function renderFinalLeaderboard(board, isTeacher, partTitle = '') {
+      const top3 = board.slice(0, 3);
+      const medals = ['🥇', '🥈', '🥉'];
+      const podiumColors = [
+        'from-amber-300 to-yellow-400 text-purple-950 border-amber-500',
+        'from-purple-200 to-fuchsia-200 text-purple-950 border-purple-300',
+        'from-teal-100 to-cyan-200 text-teal-950 border-teal-300'
+      ];
+
+      return `
+        <div class="max-w-3xl mx-auto space-y-6">
+          <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-2xl border-2 border-amber-300 text-center">
+            <div class="text-5xl mb-2">🏆</div>
+            <h2 class="text-2xl sm:text-3xl font-black text-purple-950 mb-1">النتائج النهائية — تحدّي نافسي</h2>
+            <p class="text-sm text-purple-700 font-bold mb-6">
+              ${partTitle ? `${escapeHtml(partTitle)} | ` : ''}المعلمة ${escapeHtml(schoolInfo.teacher)} — ${escapeHtml(schoolInfo.school)}
+            </p>
+
+            ${top3.length ? `
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+                ${top3.map((s, idx) => `
+                  <div class="p-4 rounded-3xl bg-gradient-to-b ${podiumColors[idx]} border-2 shadow-md">
+                    <div class="text-4xl mb-1">${medals[idx]}</div>
+                    <div class="font-black text-lg truncate">${escapeHtml(s.name)}</div>
+                    <div class="text-2xl font-black mt-1">${toAr(s.score)} <span class="text-sm font-bold">من ${toAr(s.total)}</span></div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : '<p class="text-purple-600 font-bold">لم تشارك أي طالبة في هذه الجولة.</p>'}
+
+            <div class="text-right space-y-2 mt-4">
+              <div class="text-sm font-black text-purple-900 mb-2">قائمة الترتيب الكاملة:</div>
+              ${board.map((s, idx) => `
+                <div class="flex items-center justify-between p-3 rounded-2xl bg-purple-50/70 border border-purple-100">
+                  <div class="flex items-center gap-3">
+                    <span class="w-8 h-8 rounded-xl bg-purple-700 text-white flex items-center justify-center font-black text-sm">${toAr(idx + 1)}</span>
+                    <span class="font-extrabold text-purple-950">${escapeHtml(s.name)}</span>
+                  </div>
+                  <span class="px-3 py-1 rounded-xl bg-amber-100 text-amber-950 font-black text-sm border border-amber-300">
+                    ${toAr(s.score)} / ${toAr(s.total)}
+                  </span>
+                </div>
+              `).join('')}
+            </div>
+
+            ${isTeacher ? `
+              <div class="mt-6">
+                <button id="restartSetupBtn" type="button" class="btn-tap px-6 py-3 rounded-2xl bg-gradient-to-l from-purple-700 to-teal-600 text-white font-black shadow-lg">
+                  بدء جولة جديدة 🔄
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    // ---------------- DUAL-SESSION SIMULATOR ----------------
+    function renderDualDemo() {
+      if (!simRoom) initSimulator();
+      const q = simRoom.questions[simRoom.current_index];
+      const qAns = simRoom.answers[simRoom.current_index] || {};
+      const myAns = qAns['sim_noura'] ? qAns['sim_noura'].choice_index : null;
+      const total = simRoom.questions.length;
+      const isOpen = simRoom.phase === 'question_open';
+      const isClosed = simRoom.phase === 'question_closed';
+      const isRevealed = simRoom.phase === 'revealed';
+      const isFinished = simRoom.phase === 'finished';
+
+      if (isFinished) {
+        const board = Object.values(simRoom.students).sort((a, b) => b.score - a.score).map(s => ({ ...s, total }));
+        return `
+          <div class="space-y-4">
+            ${renderFinalLeaderboard(board, false, simRoom.part_title)}
+            <div class="text-center">
+              <button id="simResetBtn" type="button" class="btn-tap px-6 py-3 rounded-2xl bg-purple-700 text-white font-black">إعادة التجربة المزدوجة 🔄</button>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="space-y-4">
+          <div class="bg-amber-100 border-2 border-amber-400 rounded-2xl p-3 text-center text-xs sm:text-sm font-black text-amber-950">
+            ⚡ وضع التجربة المزدوجة على نفس الشاشة (${escapeHtml(simRoom.part_title)}): تحكّمي من لوحة المعلمة (يمينًا) وشاهدي استجابة جوال الطالبة (يسارًا) في اللحظة نفسها!
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+            <div class="bg-white rounded-3xl p-5 shadow-xl border-2 border-purple-300 space-y-4">
+              <div class="flex items-center justify-between border-b border-purple-100 pb-3">
+                <span class="px-3 py-1 rounded-xl bg-purple-700 text-white font-black text-sm">👩‍🏫 شاشة المعلمة</span>
+                <span class="text-xs font-extrabold text-teal-700">السؤال ${toAr(simRoom.current_index + 1)} من ${toAr(total)} | الإجابات: ${toAr(Object.keys(qAns).length)} من ${toAr(Object.keys(simRoom.students).length)}</span>
+              </div>
+
+              ${isOpen ? `
+                <div class="space-y-1.5">
+                  <div class="flex justify-between text-xs font-black text-purple-900">
+                    <span>المؤقت الموحّد</span>
+                    <span>⏱ <span id="simTNum">${toAr(simRoom.duration_sec)}</span> ث</span>
+                  </div>
+                  <div class="w-full h-3 bg-purple-100 rounded-full overflow-hidden">
+                    <div id="simTBar" class="h-full bg-gradient-to-l from-amber-400 via-pink-500 to-teal-400" style="width:100%"></div>
+                  </div>
+                </div>
+              ` : ''}
+
+              <div class="p-3.5 rounded-2xl bg-purple-50 border border-purple-100 text-base font-black text-purple-950">
+                ${renderMathHtml(q.text)}
+                ${q.special ? renderSpecialVisual(q.special) : ''}
+              </div>
+
+              <div class="flex flex-wrap gap-2 justify-between items-center pt-2">
+                ${simRoom.phase === 'lobby' ? `
+                  <button id="simStartBtn" type="button" class="btn-tap w-full py-3 rounded-2xl bg-gradient-to-l from-purple-700 to-teal-600 text-white font-black shadow">عرض السؤال وبدء المؤقت (${toAr(simRoom.duration_sec)} ث) ▶</button>
+                ` : ''}
+                ${isOpen ? `
+                  <button id="simStopBtn" type="button" class="btn-tap w-full py-3 rounded-2xl bg-rose-600 text-white font-black shadow">إيقاف الإجابات الآن ⏹</button>
+                ` : ''}
+                ${isClosed ? `
+                  <div class="w-full space-y-2">
+                    <div class="flex items-center justify-between text-xs font-bold bg-amber-50 p-2 rounded-xl border border-amber-200">
+                      <span>الإجابة المحفوظة:</span>
+                      <select id="simOverrideSel" class="font-black bg-white border border-amber-300 rounded-lg px-2 py-1">
+                        ${LETTERS.map((l, i) => `<option value="${i}" ${i === q.correctIndex ? 'selected' : ''}>${l}</option>`).join('')}
+                      </select>
+                    </div>
+                    <button id="simRevealBtn" type="button" class="btn-tap w-full py-3 rounded-2xl bg-gradient-to-l from-amber-500 to-pink-600 text-white font-black shadow">كشف الإجابة ✨</button>
+                  </div>
+                ` : ''}
+                ${isRevealed ? `
+                  <button id="simNextBtn" type="button" class="btn-tap w-full py-3 rounded-2xl bg-gradient-to-l from-purple-700 to-teal-600 text-white font-black shadow">
+                    ${simRoom.current_index + 1 < total ? 'السؤال التالي ⏭' : 'عرض الترتيب النهائي 🏆'}
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-5 shadow-xl border-2 border-teal-300 space-y-4">
+              <div class="flex items-center justify-between border-b border-teal-100 pb-3">
+                <span class="px-3 py-1 rounded-xl bg-teal-600 text-white font-black text-sm">📱 جوال الطالبة (نورة القحطاني)</span>
+                <span class="px-2.5 py-1 rounded-xl bg-amber-100 text-amber-950 font-black text-xs">النقاط: ${toAr(simRoom.students['sim_noura'].score)}</span>
+              </div>
+
+              ${simRoom.phase === 'lobby' ? `
+                <div class="py-10 text-center text-purple-700 font-bold">⏳ بانتظار بدء المعلمة للسؤال...</div>
+              ` : `
+                ${isOpen ? `
+                  <div class="space-y-1.5">
+                    <div class="flex justify-between text-xs font-black text-teal-900">
+                      <span>الوقت المتبقي</span>
+                      <span>⏱ <span id="simSNum">${toAr(simRoom.duration_sec)}</span> ث</span>
+                    </div>
+                    <div class="w-full h-3 bg-teal-100 rounded-full overflow-hidden">
+                      <div id="simSBar" class="h-full bg-gradient-to-l from-amber-400 via-pink-500 to-teal-400" style="width:100%"></div>
+                    </div>
+                  </div>
+                ` : ''}
+                ${isClosed ? `<div class="p-3 rounded-xl bg-amber-100 text-amber-950 text-center font-black text-sm">⏰ انتهى الوقت، بانتظار كشف الإجابة</div>` : ''}
+                ${myAns !== null && isOpen ? `<div class="p-3 rounded-xl bg-teal-100 text-teal-950 text-center font-black text-sm">✅ تم تسجيل إجابتك (${LETTERS[myAns]})</div>` : ''}
+                ${isRevealed ? `<div class="p-3 rounded-xl text-center font-black text-sm ${myAns === q.correctIndex ? 'bg-emerald-100 text-emerald-950' : 'bg-rose-100 text-rose-950'}">${myAns === q.correctIndex ? '🎉 إجابة صحيحة (+١ نقطة)' : `الإجابة الصحيحة هي (${LETTERS[q.correctIndex]})`}</div>` : ''}
+
+                <div class="p-3.5 rounded-2xl bg-purple-50/60 border border-purple-100 text-base font-black text-purple-950">
+                  ${renderMathHtml(q.text)}
+                  ${q.special ? renderSpecialVisual(q.special) : ''}
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  ${q.options.map((opt, idx) => {
+                    const style = OPT_STYLES[idx];
+                    const chosen = myAns === idx;
+                    const disabled = !isOpen || myAns !== null;
+                    let extra = chosen ? `ring-4 ${style.ring}` : '';
+                    if (isRevealed && idx === q.correctIndex) extra = 'correct-reveal-anim ring-4 ring-emerald-500';
+                    return `
+                      <button type="button" class="sim-opt btn-tap p-3 rounded-2xl border-2 text-right flex items-center gap-2.5 ${style.bg} ${extra}" data-idx="${idx}" ${disabled ? 'disabled' : ''}>
+                        <span class="w-8 h-8 rounded-lg ${style.badge} flex items-center justify-center font-black shrink-0">${LETTERS[idx]}</span>
+                        <span class="text-sm font-black text-purple-950">${renderMathHtml(opt)}</span>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function bindDualDemo() {
+      const sBtn = document.getElementById('simStartBtn');
+      if (sBtn) sBtn.addEventListener('click', () => {
+        simRoom.started_at = Date.now();
+        simRoom.ends_at = Date.now() + simRoom.duration_sec * 1000;
+        simRoom.phase = 'question_open';
+        simRoom.answers[simRoom.current_index] = {};
+        render();
+        startSimCountdown();
+      });
+      const stBtn = document.getElementById('simStopBtn');
+      if (stBtn) stBtn.addEventListener('click', () => {
+        simRoom.phase = 'question_closed';
+        clearInterval(simTimer);
+        render();
+      });
+      const rBtn = document.getElementById('simRevealBtn');
+      if (rBtn) rBtn.addEventListener('click', () => {
+        const ov = Number(document.getElementById('simOverrideSel').value);
+        const q = simRoom.questions[simRoom.current_index];
+        q.correctIndex = ov;
+        const qAns = simRoom.answers[simRoom.current_index] || {};
+        Object.entries(qAns).forEach(([sid, a]) => {
+          if (a.choice_index === q.correctIndex && simRoom.students[sid]) {
+            simRoom.students[sid].score += 1;
+          }
+        });
+        simRoom.phase = 'revealed';
+        playCelebration();
+        render();
+      });
+      const nBtn = document.getElementById('simNextBtn');
+      if (nBtn) nBtn.addEventListener('click', () => {
+        if (simRoom.current_index + 1 < simRoom.questions.length) {
+          simRoom.current_index += 1;
+          simRoom.started_at = Date.now();
+          simRoom.ends_at = Date.now() + simRoom.duration_sec * 1000;
+          simRoom.phase = 'question_open';
+          simRoom.answers[simRoom.current_index] = {};
+          render();
+          startSimCountdown();
+        } else {
+          simRoom.phase = 'finished';
+          playCelebration();
+          render();
+        }
+      });
+      const resetBtn = document.getElementById('simResetBtn');
+      if (resetBtn) resetBtn.addEventListener('click', () => {
+        initSimulator();
+        render();
+      });
+      document.querySelectorAll('.sim-opt').forEach(btn => {
+        btn.addEventListener('click', e => {
+          const idx = Number(e.currentTarget.dataset.idx);
+          if (simRoom.phase !== 'question_open' || Date.now() > simRoom.ends_at) {
+            showToast('انتهى الوقت، لم تُقبل الإجابة');
+            return;
+          }
+          simRoom.answers[simRoom.current_index]['sim_noura'] = { choice_index: idx };
+          playTone(660, 0.12, 'triangle', 0.08);
+          render();
+          startSimCountdown();
+        });
+      });
+    }
+
+    // Global controls
+    document.getElementById('soundToggleBtn').addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+      document.getElementById('soundLabel').textContent = soundEnabled ? 'الصوت: مفعّل' : 'الصوت: مغلق';
+      if (soundEnabled) playTone(523.25, 0.1, 'sine', 0.06);
+    });
+    document.getElementById('homeBtn').addEventListener('click', () => {
+      if (wsConn) { try { wsConn.close(); } catch (e) {} wsConn = null; }
+      if (timerInterval) clearInterval(timerInterval);
+      if (simTimer) clearInterval(simTimer);
+      viewMode = 'landing';
+      render();
+    });
+
+    document.addEventListener('click', e => {
+      if (e.target && e.target.id === 'restartSetupBtn') {
+        if (wsConn) { try { wsConn.close(); } catch (err) {} wsConn = null; }
+        viewMode = 'teacher_setup';
+        render();
+      }
+    });
+
+    window.addEventListener('load', () => {
+      render();
+    });
+  </script>
+</body>
+</html>
